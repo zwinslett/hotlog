@@ -52,7 +52,9 @@ func (c *Client) SendMessage(ctx context.Context, message string) error {
 	if err != nil {
 		return err
 	}
-	defer resp.Body.Close()
+	defer func() {
+		_ = resp.Body.Close()
+	}()
 
 	if resp.StatusCode != http.StatusOK {
 		var body bytes.Buffer
@@ -84,7 +86,10 @@ func (c *Client) GetUpdates(ctx context.Context, limit int, timeout int, offset 
 	if err != nil {
 		return []Result{}, err
 	}
-	defer resp.Body.Close()
+
+	defer func() {
+		_ = resp.Body.Close()
+	}()
 
 	if resp.StatusCode != http.StatusOK {
 		var body bytes.Buffer
