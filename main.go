@@ -66,7 +66,7 @@ func main() {
 		log.Printf("erorr: %v", err)
 	}
 
-	err = telegramDispatcher.LapLoggedMessage()
+	err = telegramDispatcher.PBLoggedMessage()
 	if err != nil {
 		log.Printf("error: %v", err)
 	}

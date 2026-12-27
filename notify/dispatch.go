@@ -20,7 +20,7 @@ type Notifier interface {
 
 type Dispatcher struct {
 	nc     *nats.Conn
-	client Notifier // a client should have SendMessage with a signature matching Notifier
+	client Notifier // a client should have SendMessage() with a signature matching Notifier
 	ctx    context.Context
 	r      *egress.Reader
 }
@@ -60,8 +60,8 @@ func (d *Dispatcher) SessionStartedMessage() error {
 	return nil
 }
 
-func (d *Dispatcher) LapLoggedMessage() error {
-	_, lapSubError := d.nc.Subscribe("lap.recorded", func(msg *nats.Msg) {
+func (d *Dispatcher) PBLoggedMessage() error {
+	_, lapSubError := d.nc.Subscribe("pb.recorded", func(msg *nats.Msg) {
 		var message pubsub.LapEvent
 		jsonErr := json.Unmarshal(msg.Data, &message)
 
@@ -73,7 +73,7 @@ func (d *Dispatcher) LapLoggedMessage() error {
 		trackName := d.getTrackName(message.TrackID)
 
 		notifyErr := d.client.SendMessage(d.ctx,
-			fmt.Sprintf("Lap recorded at %s. Time: %s", trackName, format.LapTimeToString(message.LapTime)))
+			fmt.Sprintf("PB recorded at %s. Time: %s", trackName, format.LapTimeToString(message.LapTime)))
 
 		if notifyErr != nil {
 			log.Printf("failed: %v", notifyErr)

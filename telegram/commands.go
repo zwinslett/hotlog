@@ -52,7 +52,11 @@ func (h *Handler) handle(ctx context.Context, result Result) error {
 					if err != nil {
 						return h.client.SendMessage(ctx, "Error querying db.")
 					}
-					return h.client.SendMessage(ctx, fmt.Sprintf("Personal Best at %s: %s", track.TrackName, format.LapTimeToString(pb.LapTime)))
+					theoreticalBest, err := h.r.GetTheoreticalBestLapByTrack(track.TrackID)
+					if err != nil {
+						return h.client.SendMessage(ctx, "Error querying db.")
+					}
+					return h.client.SendMessage(ctx, fmt.Sprintf("Personal Best at %s: %s\n Theoretical Best: %s(%s off)", track.TrackName, format.LapTimeToString(pb.LapTime), format.LapTimeToString(theoreticalBest.TheoreticalLap.LapTime), format.LapTimeToString(theoreticalBest.GapToTheoretical)))
 				}
 			}
 		}
