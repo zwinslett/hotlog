@@ -63,7 +63,7 @@ func (w *Writer) insertLaps(sessionUID uint64, lapNum int, trackID int8, lap mod
 	if rows == 0 {
 		return nil
 	}
-
+	// slightly redundant to have two publishers, but this prevents future consumers from needing to do calculation
 	if w.nc != nil && isPB {
 		payload, _ := json.Marshal(pubsub.LapEvent{
 			SessionID: sessionUID,
@@ -75,6 +75,20 @@ func (w *Writer) insertLaps(sessionUID uint64, lapNum int, trackID int8, lap mod
 		err := w.nc.Publish("pb.recorded", payload)
 		if err != nil {
 			log.Printf("failed to publish pb.recorded: %v", err)
+		}
+	}
+
+	if w.nc != nil {
+		payload, _ := json.Marshal(pubsub.LapEvent{
+			SessionID: sessionUID,
+			LapNumber: lapNum,
+			TrackID:   trackID,
+			LapTime:   lap.LapTimeMS,
+			IsPB:      isPB,
+		})
+		err := w.nc.Publish("lap.recorded", payload)
+		if err != nil {
+			log.Printf("failed to publish lap.recorded: %v", err)
 		}
 	}
 	return nil

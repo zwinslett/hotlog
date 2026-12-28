@@ -33,7 +33,7 @@ func (r *Reader) GetLapsByTrack(trackID int8) ([]Lap, error) {
 	var laps []Lap
 	for rows.Next() {
 		var lap Lap
-		err := rows.Scan(&lap.LapTime, &lap.Sector1Time, &lap.Sector2Time, &lap.Sector3Time, &lap.Date, &lap.TrackName)
+		err := rows.Scan(&lap.LapTime, &lap.Sector1Time, &lap.Sector2Time, &lap.Sector3Time, &lap.Date, &lap.TrackName, &lap.TrackID)
 		if err != nil {
 			return nil, err
 		}
@@ -65,6 +65,7 @@ func (r *Reader) GetTheoreticalBestLapByTrack(trackID int8) (TheoreticalGap, err
 		&data.BestLap.Date,
 		&data.GapToTheoretical,
 		&data.BestLap.TrackName,
+		&data.BestLap.TrackID,
 		&data.TotalLaps,
 	)
 	return data, err
@@ -100,9 +101,41 @@ func (r *Reader) GetPB(trackID int8) (Lap, error) {
 		&bestLap.Sector2Time,
 		&bestLap.Sector3Time,
 		&bestLap.Date,
+		&bestLap.TrackID,
 	)
 
 	return bestLap, err
+}
+
+//go:embed queries/get_all_pbs.sql
+var getAllPBsQuery string
+
+func (r *Reader) GetAllPBs() ([]Lap, error) {
+	var pbLaps []Lap
+
+	rows, err := r.db.Query(getAllPBsQuery)
+	if err != nil {
+		return nil, err
+	}
+
+	defer func() {
+		_ = rows.Close()
+	}()
+
+	for rows.Next() {
+		var pbLap Lap
+		err := rows.Scan(&pbLap.TrackName, &pbLap.LapTime, &pbLap.Sector1Time, &pbLap.Sector2Time, &pbLap.Sector3Time, &pbLap.Date, &pbLap.TrackID)
+		if err != nil {
+			return nil, err
+		}
+		pbLaps = append(pbLaps, pbLap)
+	}
+	err = rows.Err()
+	if err != nil {
+		return nil, err
+	}
+
+	return pbLaps, nil
 }
 
 //go:embed queries/get_all_tracks.sql
@@ -134,4 +167,35 @@ func (r *Reader) GetAllTracks() ([]Track, error) {
 	}
 
 	return tracks, nil
+}
+
+//go:embed queries/get_time_based_report.sql
+var timeBasedQuery string
+
+func (r *Reader) GetTimeBasedLaps(days int) ([]Lap, error) {
+	var laps []Lap
+
+	rows, err := r.db.Query(timeBasedQuery, days)
+	if err != nil {
+		return nil, err
+	}
+
+	defer func() {
+		_ = rows.Close()
+	}()
+
+	for rows.Next() {
+		var lap Lap
+		err := rows.Scan(&lap.TrackName, &lap.LapTime, &lap.Sector1Time, &lap.Sector2Time, &lap.Sector3Time, &lap.Date, &lap.TrackID)
+		if err != nil {
+			return nil, err
+		}
+		laps = append(laps, lap)
+	}
+	err = rows.Err()
+	if err != nil {
+		return nil, err
+	}
+
+	return laps, nil
 }

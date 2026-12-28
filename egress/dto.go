@@ -2,6 +2,7 @@ package egress
 
 type Lap struct {
 	TrackName   string
+	TrackID     int8
 	LapTime     uint32
 	Sector1Time uint32
 	Sector2Time uint32

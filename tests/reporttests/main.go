@@ -1,0 +1,46 @@
+package main
+
+import (
+	"database/sql"
+	"encoding/json"
+	"fmt"
+	"log"
+
+	_ "modernc.org/sqlite"
+
+	"github.com/zwinslett/hotlog/egress"
+	"github.com/zwinslett/hotlog/report"
+)
+
+func main() {
+	db, err := sql.Open("sqlite", "hotlog.db")
+	if err != nil {
+		log.Fatal(err)
+	}
+	defer func() {
+		_ = db.Close()
+	}()
+
+	reader := egress.NewReader(db)
+
+	pbLaps, err := reader.GetAllPBs()
+	if err != nil {
+		log.Fatal(err)
+	}
+
+	weeklyLaps, err := reader.GetTimeBasedLaps(7)
+	if err != nil {
+		log.Fatal(err)
+	}
+
+	periodSummary, err := report.GenerateReport(weeklyLaps, "weekly", pbLaps)
+	if err != nil {
+		log.Fatal(err)
+	}
+
+	b, err := json.MarshalIndent(periodSummary, "", "  ")
+	if err != nil {
+		panic(err)
+	}
+	fmt.Println(string(b))
+}
