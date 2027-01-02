@@ -28,19 +28,18 @@ func main() {
 		log.Fatal(err)
 	}
 
-	weeklyLaps, err := reader.GetTimeBasedLaps(7)
+	weeklyLaps, err := reader.GetTimeBasedLaps(30)
 	if err != nil {
 		log.Fatal(err)
 	}
 
-	periodSummary, err := report.GenerateReport(weeklyLaps, "weekly", pbLaps)
-	if err != nil {
-		log.Fatal(err)
-	}
+	periodSummary := report.GenerateReport(weeklyLaps, "Monthly", pbLaps)
 
 	b, err := json.MarshalIndent(periodSummary, "", "  ")
 	if err != nil {
 		panic(err)
 	}
 	fmt.Println(string(b))
+	stringifiedReport := report.ReportToString(periodSummary)
+	fmt.Println(stringifiedReport)
 }

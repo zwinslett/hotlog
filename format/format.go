@@ -1,7 +1,9 @@
 // Package format contains helper functions for making telemetry data more human readable
 package format
 
-import "fmt"
+import (
+	"fmt"
+)
 
 func LapTimeToString(ms uint32) string {
 	minutes := ms / 60000

@@ -8,6 +8,7 @@ import (
 	"strings"
 
 	"github.com/zwinslett/hotlog/format"
+	"github.com/zwinslett/hotlog/report"
 
 	"github.com/zwinslett/hotlog/egress"
 )
@@ -16,6 +17,7 @@ type Command = string
 
 const (
 	Tracks Command = "/tracks"
+	Weekly Command = "/weekly"
 )
 
 type Handler struct {
@@ -44,6 +46,18 @@ func (h *Handler) handle(ctx context.Context, result Result) error {
 	switch result.Message.Text {
 	case Tracks:
 		return h.client.SendMessage(ctx, strings.Join(trackNames, "\n"))
+	case Weekly:
+		pbLaps, err := h.r.GetAllPBs()
+		if err != nil {
+			return h.client.SendMessage(ctx, "Error querying db.")
+		}
+		reportLaps, err := h.r.GetTimeBasedLaps(7)
+		if err != nil {
+			return h.client.SendMessage(ctx, "Error Querying db.")
+		}
+		reportData := report.GenerateReport(reportLaps, "Weekly", pbLaps)
+		reportMessage := report.ReportToString(reportData)
+		return h.client.SendMessage(ctx, reportMessage)
 	default:
 		if slices.Contains(trackNames, result.Message.Text) {
 			for _, track := range h.trackCache {

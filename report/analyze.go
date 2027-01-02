@@ -1,10 +1,14 @@
 package report
 
 import (
+	"fmt"
+	"strings"
+
 	"github.com/zwinslett/hotlog/egress"
+	"github.com/zwinslett/hotlog/format"
 )
 
-func GenerateReport(laps []egress.Lap, periodType string, pbLaps []egress.Lap) (PeriodSummary, error) {
+func GenerateReport(laps []egress.Lap, periodType string, pbLaps []egress.Lap) PeriodSummary {
 	pbTrackMap := make(map[int8]egress.Lap, len(pbLaps))
 	for _, lap := range pbLaps {
 		pbTrackMap[lap.TrackID] = lap
@@ -98,5 +102,28 @@ func GenerateReport(laps []egress.Lap, periodType string, pbLaps []egress.Lap) (
 	periodSummary.PeriodType = periodType
 	periodSummary.TrackSummaries = summaries
 
-	return periodSummary, nil
+	return periodSummary
+}
+
+func ReportToString(report PeriodSummary) string {
+	var summaryStrings []string
+	for _, summary := range report.TrackSummaries {
+		summaryStrings = append(summaryStrings, fmt.Sprintf("Track Name: %s\nPersonal Best: %t\nTotal Laps: %d\nBest Lap: %s\nBest Theoretical Lap: %s",
+			summary.TrackName,
+			summary.PeriodPB,
+			summary.PeriodTheoreticalGap.TotalLaps,
+			format.LapTimeToString(summary.PeriodTheoreticalGap.BestLap.LapTime),
+			format.LapTimeToString(summary.PeriodTheoreticalGap.TheoreticalLap.LapTime)))
+	}
+
+	var sb strings.Builder
+	fmt.Fprintf(&sb, "%s Summary\nPersonal Bests: %d\nClosest To PB: %s\n\nTrack Summaries\n", report.PeriodType, report.PBCount, report.ClosestToPBTrackName)
+
+	for _, summary := range summaryStrings {
+		fmt.Fprintf(&sb, "\n%s\n", summary)
+	}
+
+	stringifiedReport := sb.String()
+
+	return stringifiedReport
 }
